@@ -1,10 +1,11 @@
 *
 
+!rtl/
 !rtl/*.v
 
+!model/
 !model/*.v
 !model/*.py
-
 !model/Makefile
 
 !.gitignore
