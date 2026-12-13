@@ -1,0 +1,15 @@
+*
+
+!rtl/*.v
+
+!model/*.v
+!model/*.py
+
+!model/Makefile
+
+!.gitignore
+
+!README*
+!LICENSE*
+!.gitkeep
+
