@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
 
+import os
 from random import Random
 
 ### GLOBAL ###
 
-Q, N  = 257, 64
-LOG_N, PSI = 6, 42
+# N = 2^LOG_N; q = 257 allows negacyclic NTTs up to N = 128.  The size comes
+# from NTT_LOG_N (the test Makefile sets it for both the RTL and this model).
+Q = 257
+LOG_N = int(os.environ.get("NTT_LOG_N", "6"))
+assert 3 <= LOG_N <= 7, "need 8 <= N <= 128"
+N = 1 << LOG_N
+# primitive 2N-th root of unity with PSI^(N/8) = 2 (82 has order 256, 82^16 = 2)
+PSI = pow(82, 128 >> LOG_N, Q)
+LOG_R = LOG_N - 3                       # twiddle table size R = N/8
 N_INV = pow(N, -1, Q)
 
 def base_assertions():
-	assert pow(PSI, 8, Q) == 2 and pow(PSI, 64, Q) == Q - 1
+	assert pow(PSI, N // 8, Q) == 2 and pow(PSI, N, Q) == Q - 1
 
 
 def powq(base, exp):
@@ -108,20 +116,20 @@ def small_rep(v: int):
 	return best[1], best[2]
 
 
-TWID_TABLE = [small_rep(pow(PSI, r, Q)) for r in range(8)]
+TWID_TABLE = [small_rep(pow(PSI, r, Q)) for r in range(1 << LOG_R)]
 
 
 def twiddle_exponent(stage: int, block: int, inverse: bool) -> int:
-	"Exponent of PSI used by `stage` (0..5) on `block` (0..2^stage-1)."
-	e = rev((1 << stage) + block, LOG_N)			 # 1..63
-	return (128 - e) % 128 if inverse else e
+	"Exponent of PSI used by `stage` (0..LOG_N-1) on `block` (0..2^stage-1)."
+	e = rev((1 << stage) + block, LOG_N)			 # 1..N-1
+	return (2 * N - e) % (2 * N) if inverse else e
 
 
 def twiddle_cj(stage: int, block: int, inverse: bool):
 	"""(c, j) such that the twiddle equals c * 2^j mod q, as the RTL builds it."""
 	e = twiddle_exponent(stage, block, inverse)
-	c, t = TWID_TABLE[e & 7]
-	return c, ((e >> 3) + t) & 15
+	c, t = TWID_TABLE[e & ((1 << LOG_R) - 1)]
+	return c, ((e >> LOG_R) + t) & 15
 
 
 def mulw(x: int, c: int, j: int) -> int:
@@ -146,18 +154,20 @@ def check_roundtrip_and_polymul(rnd):
 		a = [rnd.randrange(Q) for _ in range(N)]
 		b = [rnd.randrange(Q) for _ in range(N)]
 		assert intt(ntt(a)) == a
-		assert ntt_mul(a, b) == negacyclic_mul(a, b)
+		assert ntt_mul(a, b) == negacyclic_mul_bf(a, b)
 
 
 def check_eval_points(rnd):
 	a = [rnd.randrange(Q) for _ in range(N)]
 	A = ntt(a)
 	for i in range(N):
-		pt = pow(PSI, brv(i, LOG_N) << 1 + 1, Q)
+		# output i (bit-reversed order) is a evaluated at PSI^(2*rev(i) + 1)
+		pt = pow(PSI, (rev(i, LOG_N) << 1) + 1, Q)
+		assert A[i] == sum(c * pow(pt, j, Q) for j, c in enumerate(a)) % Q
 
 
 def check_hw_twiddles():
-	for s in range(LOGN):
+	for s in range(LOG_N):
 		for k in range(1 << s):
 			for inv in (False, True):
 				c, j = twiddle_cj(s, k, inv)
@@ -165,12 +175,13 @@ def check_hw_twiddles():
 				assert c * pow(2, j, Q) % Q == pow(PSI, e, Q)
 				for x in range(Q):
 					assert mulw(x, c, j) == x * pow(PSI, e, Q) % Q
-	assert N_INV == pow(2, 10, Q) and mulw(5, 1, 10) == 5 * N_INV % Q
+	assert N_INV == pow(2, 16 - LOG_N, Q) and mulw(5, 1, 16 - LOG_N) == 5 * N_INV % Q
 
 
 def do_check():
-	check_roundtrip_and_polymul()
-	check_eval_points()
+	rnd = Random(420 * 69)
+	check_roundtrip_and_polymul(rnd)
+	check_eval_points(rnd)
 	check_hw_twiddles()
 
 

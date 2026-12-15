@@ -1,0 +1,63 @@
+name: test
+on: [push, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Install iverilog
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      # Set Python up and install cocotb
+      - name: Setup python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        shell: bash
+        run: pip install -r test/requirements.txt
+
+      - name: Model self-checks
+        run: for n in 3 4 5 6 7; do NTT_LOG_N=$n python model/ntt.py || exit 1; done
+
+      - name: Run tests
+        run: |
+          cd test
+          make clean
+          # every size, and the flip-flop delay lines for the two largest;
+          # the default build (N = 64, latches) runs last so its results are uploaded
+          for cfg in "LOG_N=3" "LOG_N=4" "LOG_N=5" "LOG_N=7" "LOG_N=6 LATCH_MIN=1024" "LOG_N=7 LATCH_MIN=1024" ""; do
+            echo "::group::make $cfg"
+            make $cfg
+            echo "::endgroup::"
+            # make will return success even if the tests fail, so check results.xml for failed tests
+            python -m cocotb_tools.check_results results.xml || exit 1
+          done
+
+      - name: Install Yosys (formal)
+        uses: YosysHQ/setup-oss-cad-suite@v3
+
+      - name: Prove the mod-257 arithmetic
+        run: formal/prove_arith.sh
+
+      - name: Test Summary
+        uses: test-summary/action@v2.6
+        with:
+          paths: "test/results.xml"
+        if: always()
+
+      - name: upload waveform and test results
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: |
+            test/tb.fst
+            test/results.xml
+            test/output/*
