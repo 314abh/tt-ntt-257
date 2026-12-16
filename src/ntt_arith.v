@@ -55,3 +55,19 @@ module ntt_mulw #(
       wire _unused = &{1'b0, c};
    end
 endmodule
+
+// General multiply: y = a * b mod 257, for a, b in [0, 256].
+// 256 = -1, so an 8 x 8 multiply covers everything: with a, b < 256,
+// p = hi * 256 + lo = lo - hi (mod 257), and 256 operands just negate.
+module ntt_mulq (
+		  input wire [8:0]  a,
+		  input wire [8:0]  b,
+		  output wire [8:0] y
+		 );
+   wire [15:0] p  = a[7:0] * b[7:0];
+   wire [9:0]  d  = {2'b0, p[7:0]} - {2'b0, p[15:8]};
+   wire [8:0]  r  = d[9] ? (d[8:0] + 9'd257) : d[8:0];
+   wire [8:0]  v  = a[8] ? b : a;                          // the operand to negate
+   wire [8:0]  nv = (v == 9'd0) ? 9'd0 : (9'd257 - v);
+   assign y = (a[8] & b[8]) ? 9'd1 : (a[8] | b[8]) ? nv : r;
+endmodule

@@ -1,4 +1,5 @@
 # cocotb tests for the NTT-257 accelerator, checked against model/ntt.py.
+import os
 import random
 
 import cocotb
@@ -8,6 +9,8 @@ from cocotb.triggers import ClockCycles, RisingEdge, ReadOnly
 import ntt as M
 
 N, Q = M.N, M.Q
+LAT = N - 1 + M.LOG_N                 # pipeline latency, in accepted samples
+K_END = 3 * N + 2 * LAT + 1           # polymul: accepted samples per product
 
 
 async def reset(dut):
@@ -60,9 +63,13 @@ async def stream(dut, polys, inverse, rng=None, gap_prob=0.0):
     await ClockCycles(dut.clk, 4)
 
 
-async def push(dut, coeffs, inverse, rng=None, gap_prob=0.0):
+def mode_bits(inverse, polymul=False):
+    return ((1 << 2) if inverse else 0) | ((1 << 3) if polymul else 0)
+
+
+async def push(dut, coeffs, inverse, rng=None, gap_prob=0.0, polymul=False):
     """Push coefficients with in_valid high, leaving the inputs driven."""
-    mode = (1 << 2) if inverse else 0
+    mode = mode_bits(inverse, polymul)
     for c in coeffs:
         while rng is not None and rng.random() < gap_prob:
             dut.uio_in.value = mode
@@ -72,9 +79,21 @@ async def push(dut, coeffs, inverse, rng=None, gap_prob=0.0):
         await RisingEdge(dut.clk)
 
 
-async def set_mode(dut, inverse):
-    dut.uio_in.value = (1 << 2) if inverse else 0
+async def set_mode(dut, inverse, polymul=False):
+    dut.uio_in.value = mode_bits(inverse, polymul)
     await ClockCycles(dut.clk, 3)
+
+
+async def polymul(dut, pairs, rng=None, gap_prob=0.0):
+    """Polymul mode (already set): per product push a, b, then dummy samples
+    (random data, which must be ignored) up to K_END accepted samples."""
+    rng = rng or random.Random(0)
+    for a, b in pairs:
+        filler = [rng.randrange(Q) for _ in range(K_END - 2 * N)]
+        await push(dut, list(a) + list(b) + filler, False, rng if gap_prob else None,
+                   gap_prob, polymul=True)
+    dut.uio_in.value = mode_bits(False, True)
+    await ClockCycles(dut.clk, 4)
 
 
 def rand_poly(rng, special=False):
@@ -200,3 +219,69 @@ async def test_mode_change_and_reset_mid_stream(dut):
     col = Collector(dut)
     await stream(dut, ins, inverse=False)
     assert col.polys[:2] == [M.ntt(a) for a in ins]
+
+
+@cocotb.test()
+async def test_polymul_random(dut):
+    """On-chip a*b: random and edge-value pairs, back to back, then a zero
+    product after nonzero ones (nothing may leak from one product to the next)."""
+    rng = random.Random(11)
+    await reset(dut)
+    await set_mode(dut, False, polymul=True)
+    pairs = [(rand_poly(rng), rand_poly(rng)) for _ in range(3)]
+    pairs += [(rand_poly(rng, True), rand_poly(rng, True)), ([256] * N, [256] * N)]
+    pairs += [([0] * N, [0] * N)]
+    col = Collector(dut)
+    await polymul(dut, pairs, rng)
+    assert len(col.polys) == len(pairs), f"got {len(col.polys)} products"
+    for i, (a, b) in enumerate(pairs):
+        assert col.polys[i] == M.negacyclic_mul_bf(a, b), f"product {i}"
+
+
+@cocotb.test()
+async def test_polymul_stalls_and_interruptions(dut):
+    """Stalls inside products; leaving polymul mode, or a reset, in the middle
+    of a product; the plain NTT still works afterwards."""
+    rng = random.Random(12)
+    await reset(dut)
+    pairs = [(rand_poly(rng), rand_poly(rng)) for _ in range(2)]
+    await set_mode(dut, False, polymul=True)
+    col = Collector(dut)
+    await polymul(dut, pairs, rng, gap_prob=0.3)
+    assert col.polys == [M.negacyclic_mul_bf(a, b) for a, b in pairs]
+
+    await push(dut, pairs[0][0] + pairs[0][1][: N // 2], False, polymul=True)
+    await set_mode(dut, False)                  # leave polymul mid-product
+    col = Collector(dut)
+    await stream(dut, [pairs[1][0]], inverse=False)
+    assert col.polys[:1] == [M.ntt(pairs[1][0])]
+
+    await set_mode(dut, False, polymul=True)
+    await push(dut, pairs[0][0] + [5] * (N + 7), False, polymul=True)
+    dut.rst_n.value = 0                         # reset mid-product
+    await ClockCycles(dut.clk, 2)
+    dut.rst_n.value = 1
+    await set_mode(dut, False, polymul=True)
+    col = Collector(dut)
+    await polymul(dut, pairs, rng)
+    assert col.polys == [M.negacyclic_mul_bf(a, b) for a, b in pairs]
+
+
+@cocotb.test(skip=os.environ.get("NTT_FULL_BASIS") != "1")
+async def test_polymul_basis(dut):
+    """All N*N basis pairs (e_i, e_j); run with NTT_FULL_BASIS=1 (minutes).
+
+    With exact arithmetic (formal/) and data-independent control, each product
+    is a bilinear function of (a, b), so matching x^i * x^j for every i, j
+    shows the chip multiplies every pair correctly.  test_polymul_random
+    checks that nothing leaks between products.
+    """
+    await reset(dut)
+    await set_mode(dut, False, polymul=True)
+    basis = [[int(i == k) for i in range(N)] for k in range(N)]
+    pairs = [(basis[i], basis[j]) for i in range(N) for j in range(N)]
+    col = Collector(dut)
+    await polymul(dut, pairs)
+    assert len(col.polys) == len(pairs)
+    for (i, j), got in zip(((i, j) for i in range(N) for j in range(N)), col.polys):
+        assert got == M.negacyclic_mul_bf(basis[i], basis[j]), f"x^{i} * x^{j}"

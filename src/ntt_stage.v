@@ -35,7 +35,8 @@ module ntt_stage #(
 		       input wire	      rst_n,
 		       input wire	      en,    // a sample is accepted at the next edge
 		       input wire	      inv,
-		       input wire [LOG_N-1:0] idx,   // position of input sample x in its polynomial
+		       input wire [LOG_N-1:0] idx_next,  // position of the next input sample in its polynomial
+		       input wire	      inv_next,  // mode for the next input sample
 		       input wire [LOG_N-1:0] ptr,   // global sample counter (ring-buffer address)
 		       input wire [8:0]	      x,
 		       output reg [8:0]	      y
@@ -100,15 +101,17 @@ module ntt_stage #(
    localparam C_W = c_width(LOG_N);
    localparam HAS_C = (S >= 3);
 
-   // ---------------- control from the sample position
-   wire		  second = idx[LOG_L];                          // in second half of block?
-   wire [LOG_N-1:0] v = ({{(LOG_N-1){1'b0}}, 1'b1} << S) | (idx >> (LOG_L + 1));  // 2^S + k
+   // ---------------- control from the sample position, computed for the next
+   // sample and registered on the free-running clock (it follows n, which
+   // changes only on clocked edges), so the datapath starts from flip-flops
+   wire		    second_n = idx_next[LOG_L];                     // in second half of block?
+   wire [LOG_N-1:0] v = ({{(LOG_N-1){1'b0}}, 1'b1} << S) | (idx_next >> (LOG_L + 1));  // 2^S + k
    wire [LOG_N-1:0] e;
    genvar	    b;
    for (b = 0; b < LOG_N; b = b + 1) begin : g_brv
       assign e[LOG_N-1-b] = v[b];
    end
-   wire [LOG_N:0]   ee = inv ? ({(LOG_N+1){1'b0}} - {1'b0, e}) : {1'b0, e};  // (2N - e) mod 2N
+   wire [LOG_N:0]   ee = inv_next ? ({(LOG_N+1){1'b0}} - {1'b0, e}) : {1'b0, e};  // (2N - e) mod 2N
 
    // ---------------- twiddle = c * 2^j
    wire [C_W+3:0]   rom [0:R-1];    // {c, t}
@@ -123,8 +126,14 @@ module ntt_stage #(
    end else begin : g_one
       assign ct = rom[0];
    end
-   wire [C_W-1:0]   c = ct[C_W+3:4];
-   wire [3:0]	    j = ee[LOG_N:LOG_R] + ct[3:0];   // (e >> LOG_R) + t, mod 16
+   reg		    second;
+   reg [C_W-1:0]    c;
+   reg [3:0]	    j;
+   always @(posedge clk) begin
+      second <= second_n;
+      c	     <= ct[C_W+3:4];
+      j	     <= ee[LOG_N:LOG_R] + ct[3:0];   // (e >> LOG_R) + t, mod 16
+   end
 
    // ---------------- datapath
    wire [8:0]	    d;              // delay-line output

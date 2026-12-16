@@ -8,17 +8,19 @@ module arith_props (
     input wire [`C_W-1:0] c,
     input wire [3:0] j
 );
-  wire [8:0] y_add, y_sub, y_mul, y_shf;
+  wire [8:0] y_add, y_sub, y_mul, y_shf, y_mq;
   ntt_addq u_add (.a(a), .b(b), .y(y_add));
   ntt_subq u_sub (.a(a), .b(b), .y(y_sub));
   ntt_mulw #(.HAS_C(1), .C_W(`C_W)) u_mul (.x(x), .c(c), .j(j), .y(y_mul));
   ntt_mulw #(.HAS_C(0), .C_W(`C_W)) u_shf (.x(x), .c(c), .j(j), .y(y_shf));
+  ntt_mulq u_mq (.a(a), .b(b), .y(y_mq));
 
   // reference values, computed in 32 bits (x*c*2^15 < 2^32 for c < 2^8)
   wire [31:0] ref_add = ({23'd0, a} + {23'd0, b}) % 32'd257;
   wire [31:0] ref_sub = ({23'd0, a} + 32'd257 - {23'd0, b}) % 32'd257;
   wire [31:0] ref_mul = (({23'd0, x} * {{(32-`C_W){1'b0}}, c}) << j) % 32'd257;
   wire [31:0] ref_shf = ({23'd0, x} << j) % 32'd257;
+  wire [31:0] ref_mq  = ({23'd0, a} * {23'd0, b}) % 32'd257;
 
   always @(*) begin
     assume (a <= 9'd256);
@@ -35,6 +37,9 @@ module arith_props (
 `endif
 `ifdef CHECK_SHF
     assert ({23'd0, y_shf} == ref_shf);
+`endif
+`ifdef CHECK_MULQ
+    assert ({23'd0, y_mq} == ref_mq);
 `endif
   end
 endmodule

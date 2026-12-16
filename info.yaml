@@ -3,7 +3,7 @@ project:
   title:        "NTT-257: streaming NTT for Z_257[x]/(x^64+1)"      # Project title
   author:       "Abhigyan Kumar"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Pipelined negacyclic NTT / inverse NTT, q = 257, N = 64, one coefficient per clock"      # One line description of what your project does
+  description:  "Pipelined negacyclic NTT / inverse NTT and polynomial multiply, q = 257, N = 64"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz: 40000000      # Clock frequency in Hz (or 0 if not applicable)
 
@@ -50,7 +50,7 @@ pinout:
   uio[0]: "COEF_IN[8]"
   uio[1]: "IN_VALID"
   uio[2]: "INVERSE"
-  uio[3]: ""
+  uio[3]: "POLYMUL"
   uio[4]: "COEF_OUT[8]"
   uio[5]: "OUT_VALID"
   uio[6]: "OUT_FIRST"
