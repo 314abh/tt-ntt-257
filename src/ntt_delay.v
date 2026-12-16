@@ -6,7 +6,11 @@
 // read the word at `ptr` and, in the clock-low phase that follows, write the
 // new word to the same address.  The write strobe of each word comes from a
 // clock gate on ~clk, so it is glitch-free; its enable (wpend and the
-// address decode) settles while clk is high.
+// address decode) settles while clk is high.  The data comes from a register
+// on the falling edge, which opens the write: it stays stable until half a
+// cycle after the latch closes again (the rising edge), so the latches need
+// no hold fixing.  (A register on the rising edge would change just as the
+// latch closes.)
 //
 // The ring is read one sample early: each accepted sample, a register takes
 // the word at ptr_rd, the address of the next sample (ptr + 1, or 0 after the
@@ -61,6 +65,8 @@ module ntt_delay #(
 	 always @(posedge clk) wpend <= rst_n & en;
 
 	 wire	    nclk = ~clk;
+	 reg [8:0]  wdata_n;   // wdata, moved to the falling edge
+	 always @(posedge nclk) wdata_n <= wdata;
 	 wire [8:0] word [0:DEPTH-1];
 	 genvar	    k;
 	 for (k = 0; k < DEPTH; k = k + 1) begin : g_word
@@ -69,7 +75,7 @@ module ntt_delay #(
 	    ntt_cg u_wcg (.clk(nclk), .en(wpend && (waddr == K)), .gclk(wclk));
 	    reg [8:0] m;
 	    /* verilator lint_off LATCH */
-	    always @(*) if (wclk) m = wdata;  // intentional latch
+	    always @(*) if (wclk) m = wdata_n;  // intentional latch
 	    /* verilator lint_on LATCH */
 	    assign word[k] = m;
 	 end

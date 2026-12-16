@@ -37,6 +37,7 @@ module ntt_stage #(
 		    parameter LATCH_MIN = 8
 		   ) (
 		       input wire	      clk,   // free-running clock
+		       input wire	      cclk,  // clk through an always-on clock gate (control)
 		       input wire	      gclk,  // clk gated by en
 		       input wire	      rst_n,
 		       input wire	      en,    // a sample is accepted at the next edge
@@ -109,8 +110,9 @@ module ntt_stage #(
    localparam HAS_C = (S >= 3);
 
    // ---------------- control from the sample position, computed for the next
-   // sample and registered on the free-running clock (it follows n, which
-   // changes only on clocked edges), so the datapath starts from flip-flops
+   // sample and registered on every clock edge (it follows n, which can also
+   // change on edges where no sample is accepted), so the datapath starts from
+   // flip-flops
    wire		    second_n = idx_next[LOG_L];                     // in second half of block?
    // block k of the twiddle: the current block, except in the first half of an
    // inverse block, which multiplies the bottom values of the block before
@@ -143,7 +145,7 @@ module ntt_stage #(
    reg		    swp;    // forward with a negative twiddle: swap top and bottom
    reg [C_W-1:0]    c;
    reg [3:0]	    j;
-   always @(posedge clk) begin
+   always @(posedge cclk) begin
       second <= second_n;
       swp    <= !inv_next & j_n[3];
       c	     <= ct[C_W+3:4];

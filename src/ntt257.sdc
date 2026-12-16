@@ -11,7 +11,9 @@ source $::env(SCRIPTS_DIR)/base.sdc
 # to its inverse pass (ptr jumps from LOG_N - 1 to 0 and word 1 is read next).
 # A mode change or reset moves ptr but also forces en low, so the edge after
 # that write is not clocked.  An assertion in src/ntt_delay.v checks this in
-# every simulation.  The latches are the only falling-edge launches in the
-# design.  Hold checks are kept; wdata -> latch -> flip-flop paths (launched on
-# the rising edge) are still checked in full.
+# every simulation.  The only other falling-edge launches are the write-data
+# registers (wdata_n) that feed those latches, and only those latches: their
+# paths to a rising edge also go through the word being written, so the same
+# argument applies.  Hold checks are kept, and so are all rising-edge paths
+# (wdata -> wdata_n is checked as a half-cycle path, rising to falling).
 set_false_path -setup -fall_from [get_clocks $::clock_name] -rise_to [get_clocks $::clock_name]

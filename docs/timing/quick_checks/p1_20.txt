@@ -1,0 +1,4 @@
+p1_20 @ 20 ns: synthesized cell area 97482.835800 um^2
+  nom_slow_1p08V_125C    setup WS   4.242  TNS    0.000  vios    0 | hold WS  0.844  vios   0
+  nom_typ_1p20V_25C      setup WS   7.541  TNS    0.000  vios    0 | hold WS  0.420  vios   0
+  nom_fast_1p32V_m40C    setup WS   8.273  TNS    0.000  vios    0 | hold WS  0.193  vios   0

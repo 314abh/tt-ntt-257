@@ -107,7 +107,15 @@ module tt_um_ntt257 (
    wire [LOG_N-1:0] n_inc    = n + 1'b1;
    wire [LOG_N-1:0] n_next   = restart ? {LOG_N{1'b0}} : en ? n_inc : n;
 
-   always @(posedge clk) begin
+   // Control clock: clk through a clock gate that is always on.  The datapath
+   // runs on gclk, clk through the enable clock gate; giving the control
+   // registers the same kind of clock path keeps the two clocks' arrival
+   // times close, so the short control -> datapath paths need no hold fixing
+   // (which would add delay cells on the datapath's long paths too).
+   wire cclk;
+   ntt_cg u_ccg (.clk(clk), .en(1'b1), .gclk(cclk));
+
+   always @(posedge cclk) begin
       ipin <= rst_n & uio_in[2];
       pm   <= pm_next;
       inv  <= inv_next;
@@ -160,7 +168,7 @@ module tt_um_ntt257 (
 	 // muxes was the critical path (its buffer tree alone took ~3.7 ns).
 	 // ntt_dup_ff stops synthesis from merging the copies back into one.
 	 wire inv_s;
-	 ntt_dup_ff u_inv (.clk(clk), .d(inv_next), .q(inv_s));
+	 ntt_dup_ff u_inv (.clk(cclk), .d(inv_next), .q(inv_s));
 	 if (s == 0) begin : g_x
             assign x[s] = inv_s ? y[1] : in_q;
 	 end else if (s == LOG_N - 1) begin : g_x
@@ -169,7 +177,7 @@ module tt_um_ntt257 (
             assign x[s] = inv_s ? y[s+1] : y[s-1];
 	 end
 	 ntt_stage #(.LOG_N(LOG_N), .S(s), .LATCH_MIN(LATCH_MIN)) u_stage (
-									    .clk(clk), .gclk(gclk), .rst_n(rst_n), .en(en), .inv(inv_s),
+									    .clk(clk), .cclk(cclk), .gclk(gclk), .rst_n(rst_n), .en(en), .inv(inv_s),
 									    .idx_next(n_next - (inv_next ? OFF_I : OFF_F)), .inv_next(inv_next), .ptr(n), .ptr_rd(n_inc),
 									    .x(x[s]), .y(y[s]));
       end
@@ -200,7 +208,7 @@ module tt_um_ntt257 (
    end
 
    reg out_valid;
-   always @(posedge clk) begin
+   always @(posedge cclk) begin
       if (!rst_n) out_valid <= 1'b0;
       else        out_valid <= en && (seen == LAT_S) && (!pm || inv);  // polymul: only c
    end

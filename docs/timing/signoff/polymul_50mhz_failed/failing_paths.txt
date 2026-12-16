@@ -1,0 +1,68 @@
+# All 45 failing setup paths, slow corner (nom_slow_1p08V_125C), 20 ns clock.
+# Design: commit dbe44ee with CLOCK_PERIOD 20, PL_RESIZER_HOLD_SLACK_MARGIN 0.1 (rebuilt 2026-12-16; identical to the 14:11 run).
+# From OpenSTA on the routed netlist + SPEF (scripts/sta.sh). hold / fanout = number and total delay of hold-delay cells / fanout buffers on the path.
+  slack start register               end register                            arrive      hold    fanout
+ -1.695 g_st[4].u_inv.u_ff           g_st[4].u_stage.u_dly.g_sr.sr[2]         22.14 3x 2.00ns 4x 1.36ns
+ -1.258 g_st[3].u_inv.u_ff           g_st[3].u_stage.y[1]                     21.72 3x 2.00ns 4x 1.33ns
+ -1.239 g_st[4].u_inv.u_ff           g_st[4].u_stage.u_dly.g_sr.sr[5]         21.69 2x 1.39ns 4x 1.36ns
+ -1.230 g_st[4].u_inv.u_ff           g_st[4].u_stage.y[2]                     21.68 2x 1.32ns 4x 1.36ns
+ -1.188 g_st[4].u_inv.u_ff           g_st[4].u_stage.u_dly.g_sr.sr[1]         21.65 2x 1.36ns 4x 1.36ns
+ -1.170 g_st[4].u_inv.u_ff           g_st[4].u_stage.y[0]                     21.63 2x 1.37ns 4x 1.36ns
+ -1.163 g_st[5].u_inv.u_ff           g_st[5].u_stage.y[6]                     21.62 2x 1.36ns 7x 2.11ns
+ -1.136 g_st[5].u_inv.u_ff           g_st[5].u_stage.y[7]                     21.60 2x 1.40ns 7x 2.11ns
+ -1.081 g_st[4].u_inv.u_ff           g_st[4].u_stage.y[1]                     21.53 2x 1.32ns 4x 1.36ns
+ -0.838 g_st[5].u_inv.u_ff           g_st[5].u_stage.y[1]                     21.29 2x 1.35ns 7x 2.11ns
+ -0.786 g_st[5].u_inv.u_ff           g_st[5].u_stage.y[3]                     21.25 2x 1.37ns 7x 2.11ns
+ -0.765 g_st[4].u_inv.u_ff           g_st[4].u_stage.u_dly.g_sr.sr[4]         21.19 1x 0.72ns 4x 1.36ns
+ -0.740 g_st[3].u_inv.u_ff           g_st[3].u_stage.u_dly.g_sr.sr[0]         21.20 3x 1.94ns 5x 1.69ns
+ -0.702 g_st[4].u_inv.u_ff           g_st[4].u_stage.u_dly.g_sr.sr[3]         21.13 1x 0.72ns 4x 1.36ns
+ -0.702 g_st[4].u_inv.u_ff           g_st[4].u_stage.u_dly.g_sr.sr[6]         21.13 1x 0.72ns 4x 1.36ns
+ -0.693 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.u_dly.g_ring.wdata[4]    21.15 2x 1.30ns 6x 2.23ns
+ -0.633 g_st[4].u_inv.u_ff           g_st[4].u_stage.u_dly.g_sr.sr[7]         21.09 1x 0.72ns 4x 1.36ns
+ -0.522 g_st[4].u_inv.u_ff           g_st[4].u_stage.y[5]                     20.96 1x 0.72ns 4x 1.36ns
+ -0.504 g_st[4].u_inv.u_ff           g_st[4].u_stage.y[4]                     20.93 1x 0.72ns 4x 1.36ns
+ -0.461 g_st[4].u_inv.u_ff           g_st[4].u_stage.u_dly.g_sr.sr[0]         20.92 1x 0.72ns 4x 1.36ns
+ -0.447 g_st[5].u_inv.u_ff           g_st[5].u_stage.d[1]                     20.91 3x 2.01ns 6x 1.78ns
+ -0.434 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.u_dly.g_ring.wdata[6]    20.83 1x 0.60ns 6x 2.23ns
+ -0.432 g_st[4].u_inv.u_ff           g_st[4].u_stage.u_dly.g_sr.sr[8]         20.88 2x 1.32ns 4x 1.36ns
+ -0.414 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.u_dly.g_ring.wdata[2]    20.88 2x 1.34ns 6x 2.23ns
+ -0.389 g_st[5].u_inv.u_ff           g_st[5].u_stage.y[2]                     20.82 1x 0.72ns 7x 2.11ns
+ -0.381 g_st[3].u_inv.u_ff           g_st[3].u_stage.y[0]                     20.86 2x 1.38ns 4x 1.33ns
+ -0.381 g_st[3].u_inv.u_ff           g_st[3].u_stage.u_dly.g_sr.sr[4]         20.85 2x 1.34ns 5x 1.69ns
+ -0.370 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.u_dly.g_ring.wdata[3]    20.81 2x 1.30ns 6x 2.23ns
+ -0.323 g_st[5].u_inv.u_ff           g_st[5].u_stage.y[5]                     20.76 1x 0.72ns 7x 2.11ns
+ -0.321 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.u_dly.g_ring.wdata[5]    20.78 1x 0.60ns 6x 2.23ns
+ -0.303 g_st[4].u_inv.u_ff           g_st[4].u_stage.y[3]                     20.74 1x 0.72ns 4x 1.36ns
+ -0.301 g_st[5].u_inv.u_ff           g_st[5].u_stage.y[4]                     20.74 1x 0.72ns 7x 2.11ns
+ -0.273 g_st[4].u_inv.u_ff           g_st[4].u_stage.y[6]                     20.71 1x 0.72ns 4x 1.36ns
+ -0.263 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.y[2]                     20.62 1x 0.60ns 6x 2.23ns
+ -0.244 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.y[4]                     20.61 1x 0.60ns 6x 2.23ns
+ -0.228 g_st[3].u_inv.u_ff           g_st[3].u_stage.u_dly.g_sr.sr[1]         20.70 2x 1.35ns 5x 1.69ns
+ -0.217 g_st[4].u_inv.u_ff           g_st[4].u_stage.y[7]                     20.67 1x 0.72ns 4x 1.36ns
+ -0.197 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.y[7]                     20.57 1x 0.60ns 6x 2.23ns
+ -0.192 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.u_dly.g_ring.wdata[1]    20.64 2x 1.35ns 6x 2.23ns
+ -0.175 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.y[1]                     20.56 1x 0.60ns 6x 2.23ns
+ -0.160 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.y[3]                     20.53 1x 0.60ns 6x 2.23ns
+ -0.108 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.y[6]                     20.52 1x 0.60ns 6x 2.23ns
+ -0.091 g_st[5].u_inv.u_ff           g_st[5].u_stage.y[0]                     20.52 1x 0.72ns 7x 2.07ns
+ -0.040 g_st[3].u_inv.u_ff           g_st[3].u_stage.y[7]                     20.49 1x 0.71ns 4x 1.33ns
+ -0.037 g_st[0].u_stage.ptr[1]       g_st[0].u_stage.y[0]                     20.38 1x 0.60ns 6x 2.23ns
+
+by end register:
+  stage 0 u_dly.g_ring.wdata         6
+  stage 0 y                          7
+  stage 3 u_dly.g_sr.sr              3
+  stage 3 y                          3
+  stage 4 u_dly.g_sr.sr              9
+  stage 4 y                          8
+  stage 5 d                          1
+  stage 5 y                          8
+
+by start register:
+  g_st[4].u_inv.u_ff            17
+  g_st[0].u_stage.ptr[1]        13
+  g_st[5].u_inv.u_ff             9
+  g_st[3].u_inv.u_ff             6
+
+hold cells on failing paths: total 70  mean delay per path 1.04 ns
+fanout buffers: mean delay per path 1.77 ns

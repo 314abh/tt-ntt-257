@@ -9,3 +9,7 @@ for how it works and how to use it. The design is parameterized for N = 8 to 128
     cd test && make GATES=yes PDK_ROOT=… # gate-level test of test/gate_level_netlist.v
     formal/prove_arith.sh                # proof that the mod-257 arithmetic is exact
     ./tt/tt_tool.py --create-user-config --pdk ihp-sg13cmos5l && ./tt/tt_tool.py --harden --pdk ihp-sg13cmos5l
+    scripts/timing_probe.sh TAG 15.2     # ~7 min timing estimate (flow to global routing); reads ~1-1.6 ns optimistic at the slow corner
+    scripts/sta.sh runs/wokwi 20         # OpenSTA on a finished run at another clock period
+
+Timing closure history and method: [docs/timing_closure_report.md](docs/timing_closure_report.md).

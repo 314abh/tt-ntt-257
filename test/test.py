@@ -14,7 +14,7 @@ K_END = 3 * N + 2 * LAT + 1           # polymul: accepted samples per product
 
 
 async def reset(dut):
-    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())   # 50 MHz
+    cocotb.start_soon(Clock(dut.clk, 15.2, unit="ns").start())   # 65.8 MHz
     dut.ena.value = 1
     dut.ui_in.value = 0
     dut.uio_in.value = 0
