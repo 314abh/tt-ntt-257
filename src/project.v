@@ -100,11 +100,12 @@ module tt_um_ntt257 (
    // the counter and the twiddle lookup off the datapath's critical path.
    wire		    mode_chg = {uio_in[3], uio_in[2]} != {pm, ipin};
    wire		    pm_next  = rst_n & uio_in[3];
-   wire [K_W-1:0]   k_next   = (!rst_n || mode_chg) ? {K_W{1'b0}} :
-			       !en ? k : (k == K_LAST) ? {K_W{1'b0}} : k + 1'b1;
+   wire [K_W-1:0]   k_inc    = (k == K_LAST) ? {K_W{1'b0}} : k + 1'b1;  // next k, no restart
+   wire [K_W-1:0]   k_next   = (!rst_n || mode_chg) ? {K_W{1'b0}} : !en ? k : k_inc;
    wire		    inv_next = rst_n & (pm_next ? (k_next >= K_INV_K) : uio_in[2]);
    wire		    restart  = !rst_n || mode_chg || (inv_next != inv);  // new framing
-   wire [LOG_N-1:0] n_next   = restart ? {LOG_N{1'b0}} : en ? n + 1'b1 : n;
+   wire [LOG_N-1:0] n_inc    = n + 1'b1;
+   wire [LOG_N-1:0] n_next   = restart ? {LOG_N{1'b0}} : en ? n_inc : n;
 
    always @(posedge clk) begin
       ipin <= rst_n & uio_in[2];
@@ -169,7 +170,7 @@ module tt_um_ntt257 (
 	 end
 	 ntt_stage #(.LOG_N(LOG_N), .S(s), .LATCH_MIN(LATCH_MIN)) u_stage (
 									    .clk(clk), .gclk(gclk), .rst_n(rst_n), .en(en), .inv(inv_s),
-									    .idx_next(n_next - (inv_next ? OFF_I : OFF_F)), .inv_next(inv_next), .ptr(n),
+									    .idx_next(n_next - (inv_next ? OFF_I : OFF_F)), .inv_next(inv_next), .ptr(n), .ptr_rd(n_inc),
 									    .x(x[s]), .y(y[s]));
       end
    endgenerate
@@ -178,15 +179,16 @@ module tt_um_ntt257 (
    localparam [31:0] J_NINV32 = 16 - LOG_N;
    localparam [3:0] J_NINV = J_NINV32[3:0];
    wire [8:0] last = inv ? y[0] : y[LOG_N-1];
-   wire [8:0] scaled;
-   ntt_mulw #(.HAS_C(0), .C_W(1)) u_ninv (.x(last), .c(1'b1), .j(inv ? J_NINV : 4'd0), .y(scaled));
+   wire [8:0] scaled, scaled_u;
+   ntt_mulw #(.HAS_C(0), .C_W(1)) u_ninv (.x(last), .c(1'b1), .j(inv ? J_NINV : 4'd0), .y(scaled), .yu(scaled_u));
 
    // ---------------- polymul: product buffer, an N-sample delay line (see top)
    wire [8:0] buf_out, prod;
    ntt_mulq u_pmul (.a(last), .b(buf_out), .y(prod));
    ntt_delay #(.LOG_DEPTH(LOG_N), .LATCH_MIN(LATCH_MIN)) u_buf (
 								 .clk(clk), .gclk(gclk), .rst_n(rst_n), .en(en),
-								 .ptr(k[LOG_N-1:0]), .din((k < K_PROD) ? last : prod), .dout(buf_out));
+								 .ptr(k[LOG_N-1:0]), .ptr_rd(k_inc[LOG_N-1:0]),
+								 .din((k < K_PROD) ? last : prod), .dout(buf_out));
    always @(posedge gclk) buf_q <= buf_out;
 
    localparam [LOG_N-1:0] FIRST_N = LAT % N;   // n when coefficient 0 reaches the output register
@@ -207,5 +209,5 @@ module tt_um_ntt257 (
    assign uio_out = {1'b0, out_first, out_valid, out_q[8], 4'b0000};
    assign uio_oe  = 8'b1111_0000;
 
-   wire _unused = &{ena, uio_in[7:4], 1'b0};
+   wire _unused = &{ena, uio_in[7:4], scaled_u, 1'b0};
 endmodule

@@ -13,6 +13,12 @@
 // Forward (inv = 0), Cooley-Tukey:   top = d + w*x,  bottom = d - w*x
 // Inverse (inv = 1), Gentleman-Sande: top = d + x,    bottom = (d - x) * w
 //
+// For timing, the inverse multiply is done when the bottom value leaves the
+// delay line (first half of the next block, with the twiddle of the block it
+// came from), not before it goes in: so each path has one multiply and at
+// most one add.  The forward multiply drops the twiddle's sign (w = -|w| when
+// j >= 8) and swaps top and bottom instead, which saves a negation.
+//
 // Twiddles are powers of PSI, a primitive 2N-th root of unity mod 257 with
 // PSI^(N/8) = 2.  Block k of stage S uses w = PSI^e with
 //   e = bitreverse_LOG_N(2^S + k)   (forward)   or   2N - e   (inverse).
@@ -38,6 +44,7 @@ module ntt_stage #(
 		       input wire [LOG_N-1:0] idx_next,  // position of the next input sample in its polynomial
 		       input wire	      inv_next,  // mode for the next input sample
 		       input wire [LOG_N-1:0] ptr,   // global sample counter (ring-buffer address)
+		       input wire [LOG_N-1:0] ptr_rd,  // ring-buffer address of the next sample
 		       input wire [8:0]	      x,
 		       output reg [8:0]	      y
 		      );
@@ -105,7 +112,12 @@ module ntt_stage #(
    // sample and registered on the free-running clock (it follows n, which
    // changes only on clocked edges), so the datapath starts from flip-flops
    wire		    second_n = idx_next[LOG_L];                     // in second half of block?
-   wire [LOG_N-1:0] v = ({{(LOG_N-1){1'b0}}, 1'b1} << S) | (idx_next >> (LOG_L + 1));  // 2^S + k
+   // block k of the twiddle: the current block, except in the first half of an
+   // inverse block, which multiplies the bottom values of the block before
+   wire [LOG_N-1:0] blk = (idx_next >> (LOG_L + 1)) - {{(LOG_N-1){1'b0}}, inv_next & !second_n};
+   localparam [31:0] KMASK32 = (1 << S) - 1;
+   localparam [LOG_N-1:0] KMASK = KMASK32[LOG_N-1:0];
+   wire [LOG_N-1:0] v = ({{(LOG_N-1){1'b0}}, 1'b1} << S) | (blk & KMASK);  // 2^S + k
    wire [LOG_N-1:0] e;
    genvar	    b;
    for (b = 0; b < LOG_N; b = b + 1) begin : g_brv
@@ -126,34 +138,39 @@ module ntt_stage #(
    end else begin : g_one
       assign ct = rom[0];
    end
+   wire [3:0]	    j_n = ee[LOG_N:LOG_R] + ct[3:0];   // (e >> LOG_R) + t, mod 16
    reg		    second;
+   reg		    swp;    // forward with a negative twiddle: swap top and bottom
    reg [C_W-1:0]    c;
    reg [3:0]	    j;
    always @(posedge clk) begin
       second <= second_n;
+      swp    <= !inv_next & j_n[3];
       c	     <= ct[C_W+3:4];
-      j	     <= ee[LOG_N:LOG_R] + ct[3:0];   // (e >> LOG_R) + t, mod 16
+      j	     <= j_n;
    end
 
    // ---------------- datapath
    wire [8:0]	    d;              // delay-line output
-   wire [8:0]	    diff_gs, mul_out, sum, diff_ct;
-   ntt_subq u_sub_gs (.a(d), .b(x), .y(diff_gs));
+   wire [8:0]	    mul_s, mul_u, sum, diff;
    ntt_mulw #(.HAS_C(HAS_C), .C_W(C_W)) u_mul (
-					       .x(inv ? diff_gs : x), .c(c), .j(j), .y(mul_out));
-   ntt_addq u_add (.a(d), .b(inv ? x : mul_out), .y(sum));
-   ntt_subq u_sub (.a(d), .b(mul_out), .y(diff_ct));
+					       .x(inv ? d : x), .c(c), .j(j), .y(mul_s), .yu(mul_u));
+   wire [8:0]	    bop = inv ? x : mul_u;   // butterfly operand
+   ntt_addq u_add (.a(d), .b(bop), .y(sum));
+   ntt_subq u_sub (.a(d), .b(bop), .y(diff));
 
-   wire [8:0]	    bottom = inv ? mul_out : diff_ct;
+   wire [8:0]	    top    = swp ? diff : sum;
+   wire [8:0]	    bottom = swp ? sum  : diff;
    wire [8:0]	    din    = second ? bottom : x;
-   wire [8:0]	    out    = second ? sum    : d;
+   wire [8:0]	    out    = second ? top    : (inv ? mul_s : d);
 
    localparam PTR_W = (LOG_L > 0) ? LOG_L : 1;
    ntt_delay #(.LOG_DEPTH(LOG_L), .LATCH_MIN(LATCH_MIN)) u_dly (
 								.clk(clk), .gclk(gclk), .rst_n(rst_n), .en(en),
-								.ptr(ptr[PTR_W-1:0]), .din(din), .dout(d));
+								.ptr(ptr[PTR_W-1:0]), .ptr_rd(ptr_rd[PTR_W-1:0]),
+								.din(din), .dout(d));
 
    always @(posedge gclk) y <= out;
 
-   wire		    _unused = &{1'b0, ptr};  // high bits are for wider stages
+   wire		    _unused = &{1'b0, ptr, ptr_rd};  // high bits are for wider stages
 endmodule

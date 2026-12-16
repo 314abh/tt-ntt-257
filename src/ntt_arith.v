@@ -27,9 +27,10 @@ module ntt_subq (
 endmodule
 
 // Twiddle multiplier: y = x * c * 2^j mod 257.
-// c is a small constant (< 2^C_W, C_W <= 8), j is 0..15.  Because 2^8 = -1,
+// c is a small constant (< 2^C_W, C_W <= 6), j is 0..15.  Because 2^8 = -1,
 // j >= 8 means "negate".  No general 9x9 multiplier and no Barrett/Montgomery
-// reduction.
+// reduction.  yu is the product without the sign (j[3] ignored): the forward
+// butterfly applies the sign by swapping its sum and difference instead.
 module ntt_mulw #(
 		   parameter HAS_C = 1, // 0: c is always 1, drop the small multiplier
 		   parameter C_W = 5    // width of c
@@ -37,20 +38,20 @@ module ntt_mulw #(
 		      input wire [8:0]	   x,
 		      input wire [C_W-1:0] c,
 		      input wire [3:0]	   j,
-		      output wire [8:0]	   y
+		      output wire [8:0]	   y,   // x * c * 2^j mod 257
+		      output wire [8:0]	   yu   // x * c * 2^(j mod 8) mod 257
 		     );
    localparam P_W = 9 + C_W;
-   // step 1: x * c (< 2^P_W), then fold: lo - hi, where hi <= c < 2^C_W
-   wire [P_W-1:0] p = HAS_C ? ({{C_W{1'b0}}, x} * {9'd0, c}) : {{C_W{1'b0}}, x};
-   wire [9:0]	  p1 = {2'b0, p[7:0]} - {{(9-C_W){1'b0}}, p[P_W-1:8]};
-   wire [8:0]	  y1 = p1[9] ? (p1[8:0] + 9'd257) : p1[8:0];
-   // step 2: shift by j[2:0], fold again
-   wire [15:0]	  z  = {7'd0, y1} << j[2:0];
-   wire [9:0]	  z1 = {2'b0, z[7:0]} - {1'b0, z[15:8]};
-   wire [8:0]	  y2 = z1[9] ? (z1[8:0] + 9'd257) : z1[8:0];
-   // step 3: 2^8 = -1
-   wire [8:0]	  yn = (y2 == 9'd0) ? 9'd0 : (9'd257 - y2);
-   assign y = j[3] ? yn : y2;
+   // z = x * c * 2^(j mod 8) < 2^(16 + C_W): one fold by bytes, as
+   // 2^8 = -1 and 2^16 = 1:  z = b0 - b1 + b2 (mod 257), in [-255, 255 + 2^C_W)
+   wire [P_W-1:0]   p  = HAS_C ? ({{C_W{1'b0}}, x} * {9'd0, c}) : {{C_W{1'b0}}, x};
+   wire [P_W+6:0]   z  = {7'd0, p} << j[2:0];
+   wire [10:0]	    r  = {3'd0, z[7:0]} + {{(11-(P_W-9)){1'b0}}, z[P_W+6:16]} - {3'd0, z[15:8]};
+   wire [8:0]	    rp = r[8:0] + 9'd257;  // r < 0 (low 9 bits suffice)
+   wire [10:0]	    rm = r - 11'd257;    // r >= 257
+   assign yu = r[10] ? rp : !rm[10] ? rm[8:0] : r[8:0];
+   assign y  = (j[3] && yu != 9'd0) ? 9'd257 - yu : yu;
+   wire	_unused_rm = rm[9];  // rm[10] is the sign
    if (!HAS_C) begin : g_noc
       wire _unused = &{1'b0, c};
    end

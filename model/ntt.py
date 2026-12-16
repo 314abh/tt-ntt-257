@@ -134,17 +134,15 @@ def twiddle_cj(stage: int, block: int, inverse: bool):
 
 def mulw(x: int, c: int, j: int) -> int:
 	"RTL copy-cat model for the twiddle multiplier. It's doing x * c * 2^j (mod Q)."
-	y = x * c
-	y1 = (y & 0xFF) - (y >> 8) # 2^8 == -1 (evaluates to lo - hi bits)
-	if y1 < 0:
-		y1 += Q
-	z = y1 << (j & 7)
-	z1 = (z & 0xFF) - (z >> 8)
-	if z1 < 0:
-		z1 += Q
+	z = (x * c) << (j & 7)
+	r = (z & 0xFF) - ((z >> 8) & 0xFF) + (z >> 16)  # 2^8 == -1, 2^16 == 1
+	if r < 0:
+		r += Q
+	elif r >= Q:
+		r -= Q
 	if j & 8: # 2^8 == -1 (negate wraps around -1)
-		z1 = (Q - z1) % Q
-	return z1
+		r = (Q - r) % Q
+	return r
 
 ### TESTS ###
 

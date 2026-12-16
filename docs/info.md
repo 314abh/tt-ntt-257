@@ -38,7 +38,7 @@ The design is parameterized for N = 8 to 128 (`NTT_LOG_N`). This chip is built w
 
 ## How to test
 
-Run the clock at up to 40 MHz (timing is signed off at 25 ns, slow corner).
+Run the clock at up to 50 MHz (timing is signed off at 20 ns, slow corner).
 
 Hold `rst_n` low for a few clocks, then:
 

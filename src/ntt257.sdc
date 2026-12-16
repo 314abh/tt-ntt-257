@@ -3,13 +3,15 @@ source $::env(SCRIPTS_DIR)/base.sdc
 
 # Ring-buffer latches (src/ntt_delay.v) are written while clk is low, so STA
 # launches a path from each latch when it opens (clk falling edge) and checks it
-# against the next rising edge, half a cycle later.  That path never carries
-# data: the word written in a low phase is at address ptr - 1 (ptr advanced on
-# the edge before), while the next rising edge reads word ptr; ring buffers
-# only exist for depths >= 2 (8 in this build), so the two never coincide, and
-# the new value is read DEPTH samples later.  A mode change or reset moves ptr
-# but also forces en low, so the edge after that write is not clocked.  This is
-# checked in every simulation by an assertion in src/ntt_delay.v.  The latches are the only falling-edge launches in
-# the design.  Hold checks are kept; wdata -> latch -> flip-flop paths (launched
-# on the rising edge) are still checked in full.
+# against the next rising edge, half a cycle later, at the register that reads
+# the ring one sample early.  That path never carries data: the word written in
+# a low phase is the previous sample's (ptr - 1), while the next rising edge
+# reads the word of the sample after the current one (ptr + 1).  Rings exist
+# only for depths >= 8, so the two never coincide, even when polymul switches
+# to its inverse pass (ptr jumps from LOG_N - 1 to 0 and word 1 is read next).
+# A mode change or reset moves ptr but also forces en low, so the edge after
+# that write is not clocked.  An assertion in src/ntt_delay.v checks this in
+# every simulation.  The latches are the only falling-edge launches in the
+# design.  Hold checks are kept; wdata -> latch -> flip-flop paths (launched on
+# the rising edge) are still checked in full.
 set_false_path -setup -fall_from [get_clocks $::clock_name] -rise_to [get_clocks $::clock_name]
