@@ -410,4 +410,8 @@ is covered by STA.
 Archived signoff data: `docs/timing/signoff/` (`polymul_40mhz_signoff`,
 `polymul_50mhz_failed` with `failing_paths.txt`, `p1_50mhz_signoff`,
 `p2_66mhz_signoff`).
+Area: each run's `metrics.csv` (`design__instance__area__stdcell`, `design__core__area`,
+`design__instance__utilization`, and per cell class); per-cell-type breakdown after synthesis
+(`synthesis_area.rpt`) and after routing (`final_cells.rpt`) for `p2_66mhz_signoff` and
+`polymul_50mhz_failed` only (the other run folders were overwritten).
 Quick-check results ([Q]): `docs/timing/quick_checks/` (one file per tag, key in its README).

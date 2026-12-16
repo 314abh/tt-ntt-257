@@ -1,0 +1,44 @@
+                                                                        Cells by Master                                                                         
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Cell                                                                                                                       ┃ Count                           ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ sg13cmos5l_a21o_1                                                                                                          │ 126                             │
+│ sg13cmos5l_a21oi_1                                                                                                         │ 380                             │
+│ sg13cmos5l_a221oi_1                                                                                                        │ 23                              │
+│ sg13cmos5l_a22oi_1                                                                                                         │ 599                             │
+│ sg13cmos5l_and2_1                                                                                                          │ 211                             │
+│ sg13cmos5l_and3_1                                                                                                          │ 29                              │
+│ sg13cmos5l_and4_1                                                                                                          │ 6                               │
+│ sg13cmos5l_antennanp                                                                                                       │ 1                               │
+│ sg13cmos5l_buf_1                                                                                                           │ 530                             │
+│ sg13cmos5l_buf_16                                                                                                          │ 69                              │
+│ sg13cmos5l_buf_8                                                                                                           │ 32                              │
+│ sg13cmos5l_decap_4                                                                                                         │ 525                             │
+│ sg13cmos5l_decap_8                                                                                                         │ 289                             │
+│ sg13cmos5l_dfrbpq_1                                                                                                        │ 252                             │
+│ sg13cmos5l_dlhq_1                                                                                                          │ 1080                            │
+│ sg13cmos5l_dlygate4sd3_1                                                                                                   │ 316                             │
+│ sg13cmos5l_fill_1                                                                                                          │ 1438                            │
+│ sg13cmos5l_fill_2                                                                                                          │ 1091                            │
+│ sg13cmos5l_inv_1                                                                                                           │ 338                             │
+│ sg13cmos5l_lgcp_1                                                                                                          │ 121                             │
+│ sg13cmos5l_mux2_1                                                                                                          │ 75                              │
+│ sg13cmos5l_mux4_1                                                                                                          │ 11                              │
+│ sg13cmos5l_nand2_1                                                                                                         │ 458                             │
+│ sg13cmos5l_nand2b_1                                                                                                        │ 156                             │
+│ sg13cmos5l_nand3_1                                                                                                         │ 127                             │
+│ sg13cmos5l_nand3b_1                                                                                                        │ 25                              │
+│ sg13cmos5l_nand4_1                                                                                                         │ 155                             │
+│ sg13cmos5l_nor2_1                                                                                                          │ 534                             │
+│ sg13cmos5l_nor2b_1                                                                                                         │ 163                             │
+│ sg13cmos5l_nor3_1                                                                                                          │ 102                             │
+│ sg13cmos5l_nor4_1                                                                                                          │ 55                              │
+│ sg13cmos5l_o21ai_1                                                                                                         │ 424                             │
+│ sg13cmos5l_or2_1                                                                                                           │ 90                              │
+│ sg13cmos5l_or3_1                                                                                                           │ 26                              │
+│ sg13cmos5l_or4_1                                                                                                           │ 5                               │
+│ sg13cmos5l_tiehi                                                                                                           │ 256                             │
+│ sg13cmos5l_tielo                                                                                                           │ 9                               │
+│ sg13cmos5l_xnor2_1                                                                                                         │ 496                             │
+│ sg13cmos5l_xor2_1                                                                                                          │ 271                             │
+└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴─────────────────────────────────┘
