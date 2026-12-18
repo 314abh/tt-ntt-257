@@ -56,10 +56,9 @@ async def stream(dut, polys, inverse, rng=None, gap_prob=0.0):
 
     With gap_prob > 0, in_valid randomly drops (stalls) between samples.
     """
-    mode = (1 << 2) if inverse else 0
     for p in list(polys) + [[0] * N] * 2:
         await push(dut, p, inverse, rng, gap_prob)
-    dut.uio_in.value = mode
+    dut.uio_in.value = mode_bits(inverse)
     await ClockCycles(dut.clk, 4)
 
 
@@ -170,7 +169,6 @@ async def test_polymul_roundtrip(dut):
     await stream(dut, prods, inverse=True)
     for i, (a, b) in enumerate(pairs):
         assert col2.polys[i] == M.negacyclic_mul_bf(a, b), f"polymul mismatch {i}"
-
 
 
 @cocotb.test()

@@ -1,6 +1,6 @@
 # Makefile for cocotb + Icarus Verilog, Tiny Tapeout IHP layout.
 #   make                 RTL simulation, latch delay lines (default)
-#   make LATCH_MIN=128   RTL simulation, flip-flop delay lines only
+#   make LATCH_MIN=1024  RTL simulation, flip-flop delay lines only
 #   make GATES=yes       gate-level simulation of test/gate_level_netlist.v
 #   make LOG_N=7         RTL simulation with N = 2^7 = 128 (any of 3..7)
 SIM ?= icarus

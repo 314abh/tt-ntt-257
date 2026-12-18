@@ -12,10 +12,10 @@
 `default_nettype none
 
 module ntt_cg (
-		input wire  clk,
-		input wire  en,
-		output wire gclk
-	       );
+   input  wire clk,
+   input  wire en,
+   output wire gclk
+);
 `ifdef NTT_IHP_CELLS
    sg13cmos5l_lgcp_1 u_icg (.GCLK(gclk), .CLK(clk), .GATE(en));
 `else
@@ -31,10 +31,10 @@ endmodule
 // copy a high-fanout register.  Yosys merges identical generic flip-flops
 // even with (* keep *), but never merges library cell instances.
 module ntt_dup_ff (
-		    input wire clk,
-		    input wire d,
-		    output wire q
-		   );
+   input  wire clk,
+   input  wire d,
+   output wire q
+);
 `ifdef NTT_IHP_CELLS
    (* keep *) sg13cmos5l_dfrbpq_1 u_ff (.CLK(clk), .D(d), .RESET_B(1'b1), .Q(q));
 `else

@@ -49,22 +49,22 @@
 `default_nettype none
 
 `ifndef NTT_LATCH_MIN
- `define NTT_LATCH_MIN 8
+   `define NTT_LATCH_MIN 8
 `endif
 `ifndef NTT_LOG_N
- `define NTT_LOG_N 6
+   `define NTT_LOG_N 6
 `endif
 
 module tt_um_ntt257 (
-		      input wire [7:0]	ui_in,
-		      output wire [7:0]	uo_out,
-		      input wire [7:0]	uio_in,
-		      output wire [7:0]	uio_out,
-		      output wire [7:0]	uio_oe,
-		      input wire ena,
-		      input wire clk,
-		      input wire rst_n
-		     );
+   input  wire [7:0] ui_in,
+   output wire [7:0] uo_out,
+   input  wire [7:0] uio_in,
+   output wire [7:0] uio_out,
+   output wire [7:0] uio_oe,
+   input  wire       ena,
+   input  wire       clk,
+   input  wire       rst_n
+);
    parameter LOG_N = `NTT_LOG_N;          // N = 2^LOG_N, 3 <= LOG_N <= 7
    parameter LATCH_MIN = `NTT_LATCH_MIN;  // delay lines this long or longer use latches
 
@@ -75,10 +75,13 @@ module tt_um_ntt257 (
    localparam K_INV = 2 * N + LAT + 1;    // polymul: first sample of the inverse pass
    localparam K_END = K_INV + LAT + N;    // polymul: accepted samples per product
 
+   // Same value as $clog2, but kept: swapping in $clog2 changes the netlist
+   // Yosys produces (same logic, different mapping), so the signoff would no
+   // longer apply.
    function integer clog2(input integer v);
       begin
-	 clog2 = 0;
-	 while ((1 << clog2) < v) clog2 = clog2 + 1;
+         clog2 = 0;
+         while ((1 << clog2) < v) clog2 = clog2 + 1;
       end
    endfunction
    localparam K_W = clog2(K_END);
@@ -86,11 +89,11 @@ module tt_um_ntt257 (
    localparam [K_W-1:0] K_LAST = K_END - 1;
    localparam [K_W-1:0] K_PROD = LAT + N;    // from here the buffer stores products
 
-   // ---------------- input registers and control (free-running clock)
-   reg [8:0]	    in_q;
-   reg		    en;                   // pipeline advances when a sample is accepted
-   reg		    ipin, pm;             // the INVERSE and POLYMUL pins, registered
-   reg		    inv;                  // pipeline direction
+   // ---------------- input registers and control (control clock cclk, below)
+   reg [8:0]        in_q;
+   reg              en;                   // pipeline advances when a sample is accepted
+   reg              ipin, pm;             // the INVERSE and POLYMUL pins, registered
+   reg              inv;                  // pipeline direction
    reg [LOG_N-1:0]  n;                    // sample counter = position in polynomial
    reg [SEEN_W-1:0] seen;                 // saturates at LAT: pipeline primed
    reg [K_W-1:0]    k;                    // polymul: accepted samples since the product started
@@ -98,12 +101,12 @@ module tt_um_ntt257 (
    // The values the control takes at the next edge.  The stages register
    // their twiddle control from n_next and inv_next one cycle ahead, keeping
    // the counter and the twiddle lookup off the datapath's critical path.
-   wire		    mode_chg = {uio_in[3], uio_in[2]} != {pm, ipin};
-   wire		    pm_next  = rst_n & uio_in[3];
+   wire             mode_chg = {uio_in[3], uio_in[2]} != {pm, ipin};
+   wire             pm_next  = rst_n & uio_in[3];
    wire [K_W-1:0]   k_inc    = (k == K_LAST) ? {K_W{1'b0}} : k + 1'b1;  // next k, no restart
    wire [K_W-1:0]   k_next   = (!rst_n || mode_chg) ? {K_W{1'b0}} : !en ? k : k_inc;
-   wire		    inv_next = rst_n & (pm_next ? (k_next >= K_INV_K) : uio_in[2]);
-   wire		    restart  = !rst_n || mode_chg || (inv_next != inv);  // new framing
+   wire             inv_next = rst_n & (pm_next ? (k_next >= K_INV_K) : uio_in[2]);
+   wire             restart  = !rst_n || mode_chg || (inv_next != inv);  // new framing
    wire [LOG_N-1:0] n_inc    = n + 1'b1;
    wire [LOG_N-1:0] n_next   = restart ? {LOG_N{1'b0}} : en ? n_inc : n;
 
@@ -119,18 +122,18 @@ module tt_um_ntt257 (
       ipin <= rst_n & uio_in[2];
       pm   <= pm_next;
       inv  <= inv_next;
-      k	   <= k_next;
-      n	   <= n_next;
+      k    <= k_next;
+      n    <= n_next;
       if (!rst_n) begin
-	 en   <= 1'b0;
-	 seen <= {SEEN_W{1'b0}};
+         en   <= 1'b0;
+         seen <= {SEEN_W{1'b0}};
       end else begin
-	 in_q <= {uio_in[0], ui_in};
-	 en   <= uio_in[1] & !mode_chg;
-	 if (restart)
-	   seen <= {SEEN_W{1'b0}};
-	 else if (en && seen != LAT_S)
-	   seen <= seen + 1'b1;
+         in_q <= {uio_in[0], ui_in};
+         en   <= uio_in[1] & !mode_chg;
+         if (restart)
+            seen <= {SEEN_W{1'b0}};
+         else if (en && seen != LAT_S)
+            seen <= seen + 1'b1;
       end
    end
 
@@ -146,11 +149,11 @@ module tt_um_ntt257 (
    function integer stage_off(input integer s, input integer iv);
       integer i;
       begin
-	 stage_off = 0;
-	 for (i = 0; i < LOG_N; i = i + 1)
-	   if ((iv == 0 && i < s) || (iv != 0 && i > s))
-	     stage_off = stage_off + (N >> (i + 1)) + 1;
-	 stage_off = stage_off % N;
+         stage_off = 0;
+         for (i = 0; i < LOG_N; i = i + 1)
+            if ((iv == 0 && i < s) || (iv != 0 && i > s))
+               stage_off = stage_off + (N >> (i + 1)) + 1;
+         stage_off = stage_off % N;
       end
    endfunction
 
@@ -160,26 +163,27 @@ module tt_um_ntt257 (
    genvar     s;
    generate
       for (s = 0; s < LOG_N; s = s + 1) begin : g_st
-	 localparam [31:0] OFF_F32 = stage_off(s, 0);
-	 localparam [31:0] OFF_I32 = stage_off(s, 1);
-	 localparam [LOG_N-1:0] OFF_F = OFF_F32[LOG_N-1:0];
-	 localparam [LOG_N-1:0] OFF_I = OFF_I32[LOG_N-1:0];
-	 // A copy of inv per stage: one register driving all stages' direction
-	 // muxes was the critical path (its buffer tree alone took ~3.7 ns).
-	 // ntt_dup_ff stops synthesis from merging the copies back into one.
-	 wire inv_s;
-	 ntt_dup_ff u_inv (.clk(cclk), .d(inv_next), .q(inv_s));
-	 if (s == 0) begin : g_x
+         localparam [31:0] OFF_F32 = stage_off(s, 0);
+         localparam [31:0] OFF_I32 = stage_off(s, 1);
+         localparam [LOG_N-1:0] OFF_F = OFF_F32[LOG_N-1:0];
+         localparam [LOG_N-1:0] OFF_I = OFF_I32[LOG_N-1:0];
+         // A copy of inv per stage: one register driving all stages' direction
+         // muxes was the critical path (its buffer tree alone took ~3.7 ns).
+         // ntt_dup_ff stops synthesis from merging the copies back into one.
+         wire inv_s;
+         ntt_dup_ff u_inv (.clk(cclk), .d(inv_next), .q(inv_s));
+         if (s == 0) begin : g_x
             assign x[s] = inv_s ? y[1] : in_q;
-	 end else if (s == LOG_N - 1) begin : g_x
+         end else if (s == LOG_N - 1) begin : g_x
             assign x[s] = inv_s ? (pm ? buf_q : in_q) : y[s-1];
-	 end else begin : g_x
+         end else begin : g_x
             assign x[s] = inv_s ? y[s+1] : y[s-1];
-	 end
-	 ntt_stage #(.LOG_N(LOG_N), .S(s), .LATCH_MIN(LATCH_MIN)) u_stage (
-									    .clk(clk), .cclk(cclk), .gclk(gclk), .rst_n(rst_n), .en(en), .inv(inv_s),
-									    .idx_next(n_next - (inv_next ? OFF_I : OFF_F)), .inv_next(inv_next), .ptr(n), .ptr_rd(n_inc),
-									    .x(x[s]), .y(y[s]));
+         end
+         ntt_stage #(.LOG_N(LOG_N), .S(s), .LATCH_MIN(LATCH_MIN)) u_stage (
+            .clk(clk), .cclk(cclk), .gclk(gclk), .rst_n(rst_n), .en(en), .inv(inv_s),
+            .idx_next(n_next - (inv_next ? OFF_I : OFF_F)), .inv_next(inv_next),
+            .ptr(n), .ptr_rd(n_inc),
+            .x(x[s]), .y(y[s]));
       end
    endgenerate
 
@@ -188,20 +192,21 @@ module tt_um_ntt257 (
    localparam [3:0] J_NINV = J_NINV32[3:0];
    wire [8:0] last = inv ? y[0] : y[LOG_N-1];
    wire [8:0] scaled, scaled_u;
-   ntt_mulw #(.HAS_C(0), .C_W(1)) u_ninv (.x(last), .c(1'b1), .j(inv ? J_NINV : 4'd0), .y(scaled), .yu(scaled_u));
+   ntt_mulw #(.HAS_C(0), .C_W(1)) u_ninv (
+      .x(last), .c(1'b1), .j(inv ? J_NINV : 4'd0), .y(scaled), .yu(scaled_u));
 
    // ---------------- polymul: product buffer, an N-sample delay line (see top)
    wire [8:0] buf_out, prod;
    ntt_mulq u_pmul (.a(last), .b(buf_out), .y(prod));
    ntt_delay #(.LOG_DEPTH(LOG_N), .LATCH_MIN(LATCH_MIN)) u_buf (
-								 .clk(clk), .gclk(gclk), .rst_n(rst_n), .en(en),
-								 .ptr(k[LOG_N-1:0]), .ptr_rd(k_inc[LOG_N-1:0]),
-								 .din((k < K_PROD) ? last : prod), .dout(buf_out));
+      .clk(clk), .gclk(gclk), .rst_n(rst_n), .en(en),
+      .ptr(k[LOG_N-1:0]), .ptr_rd(k_inc[LOG_N-1:0]),
+      .din((k < K_PROD) ? last : prod), .dout(buf_out));
    always @(posedge gclk) buf_q <= buf_out;
 
    localparam [LOG_N-1:0] FIRST_N = LAT % N;   // n when coefficient 0 reaches the output register
    reg [8:0] out_q;
-   reg	     out_first;
+   reg       out_first;
    always @(posedge gclk) begin
       out_q     <= scaled;
       out_first <= (n == FIRST_N);

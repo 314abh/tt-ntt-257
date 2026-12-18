@@ -32,23 +32,23 @@
 `default_nettype none
 
 module ntt_stage #(
-		    parameter LOG_N = 6,
-		    parameter S = 0,
-		    parameter LATCH_MIN = 8
-		   ) (
-		       input wire	      clk,   // free-running clock
-		       input wire	      cclk,  // clk through an always-on clock gate (control)
-		       input wire	      gclk,  // clk gated by en
-		       input wire	      rst_n,
-		       input wire	      en,    // a sample is accepted at the next edge
-		       input wire	      inv,
-		       input wire [LOG_N-1:0] idx_next,  // position of the next input sample in its polynomial
-		       input wire	      inv_next,  // mode for the next input sample
-		       input wire [LOG_N-1:0] ptr,   // global sample counter (ring-buffer address)
-		       input wire [LOG_N-1:0] ptr_rd,  // ring-buffer address of the next sample
-		       input wire [8:0]	      x,
-		       output reg [8:0]	      y
-		      );
+   parameter LOG_N     = 6,
+   parameter S         = 0,
+   parameter LATCH_MIN = 8
+) (
+   input  wire             clk,       // free-running clock
+   input  wire             cclk,      // clk through an always-on clock gate (control)
+   input  wire             gclk,      // clk gated by en
+   input  wire             rst_n,
+   input  wire             en,        // a sample is accepted at the next edge
+   input  wire             inv,
+   input  wire [LOG_N-1:0] idx_next,  // position of the next input sample in its polynomial
+   input  wire             inv_next,  // mode for the next input sample
+   input  wire [LOG_N-1:0] ptr,       // global sample counter (ring-buffer address)
+   input  wire [LOG_N-1:0] ptr_rd,    // ring-buffer address of the next sample
+   input  wire [8:0]       x,
+   output reg  [8:0]       y
+);
    localparam LOG_L = LOG_N - 1 - S;  // log2 of the butterfly span L
    localparam LOG_R = LOG_N - 3;      // log2 of the twiddle table size R = N/8
    localparam R = 1 << LOG_R;
@@ -57,8 +57,8 @@ module ntt_stage #(
    function integer powmod(input integer b, input integer e);
       integer i;
       begin
-	 powmod = 1;
-	 for (i = 0; i < e; i = i + 1) powmod = (powmod * b) % 257;
+         powmod = 1;
+         for (i = 0; i < e; i = i + 1) powmod = (powmod * b) % 257;
       end
    endfunction
 
@@ -66,9 +66,9 @@ module ntt_stage #(
    function integer csd_digits(input integer n);
       integer i, v;
       begin
-	 v = (3 * n) ^ n;
-	 csd_digits = 0;
-	 for (i = 0; i < 16; i = i + 1) csd_digits = csd_digits + ((v >> i) & 1);
+         v = (3 * n) ^ n;
+         csd_digits = 0;
+         for (i = 0; i < 16; i = i + 1) csd_digits = csd_digits + ((v >> i) & 1);
       end
    endfunction
 
@@ -77,19 +77,19 @@ module ntt_stage #(
    function integer tw_entry(input integer log_n, input integer r);
       integer psi, w, t, c, key, best, best_key;
       begin
-	 psi = powmod(82, 128 >> log_n);   // 82 has order 256 and 82^16 = 2
-	 w = powmod(psi, r);
-	 best = 0;
-	 best_key = 1 << 30;
-	 for (t = 0; t < 16; t = t + 1) begin
-	    c = (w * powmod(2, 16 - t)) % 257;   // w * 2^-t, as 2^16 = 1
-	    key = csd_digits(c) * 512 + c;
-	    if (key < best_key) begin
-	       best_key = key;
-	       best = c * 16 + t;
-	    end
-	 end
-	 tw_entry = best;
+         psi = powmod(82, 128 >> log_n);   // 82 has order 256 and 82^16 = 2
+         w = powmod(psi, r);
+         best = 0;
+         best_key = 1 << 30;
+         for (t = 0; t < 16; t = t + 1) begin
+            c = (w * powmod(2, 16 - t)) % 257;   // w * 2^-t, as 2^16 = 1
+            key = csd_digits(c) * 512 + c;
+            if (key < best_key) begin
+               best_key = key;
+               best = c * 16 + t;
+            end
+         end
+         tw_entry = best;
       end
    endfunction
 
@@ -97,12 +97,12 @@ module ntt_stage #(
    function integer c_width(input integer log_n);
       integer r, m, w;
       begin
-	 m = 1;
-	 for (r = 0; r < (1 << (log_n - 3)); r = r + 1)
-	   if (tw_entry(log_n, r) / 16 > m) m = tw_entry(log_n, r) / 16;
-	 w = 1;
-	 while ((1 << w) <= m) w = w + 1;
-	 c_width = w;
+         m = 1;
+         for (r = 0; r < (1 << (log_n - 3)); r = r + 1)
+            if (tw_entry(log_n, r) / 16 > m) m = tw_entry(log_n, r) / 16;
+         w = 1;
+         while ((1 << w) <= m) w = w + 1;
+         c_width = w;
       end
    endfunction
 
@@ -113,7 +113,7 @@ module ntt_stage #(
    // sample and registered on every clock edge (it follows n, which can also
    // change on edges where no sample is accepted), so the datapath starts from
    // flip-flops
-   wire		    second_n = idx_next[LOG_L];                     // in second half of block?
+   wire             second_n = idx_next[LOG_L];  // in second half of block?
    // block k of the twiddle: the current block, except in the first half of an
    // inverse block, which multiplies the bottom values of the block before
    wire [LOG_N-1:0] blk = (idx_next >> (LOG_L + 1)) - {{(LOG_N-1){1'b0}}, inv_next & !second_n};
@@ -121,7 +121,7 @@ module ntt_stage #(
    localparam [LOG_N-1:0] KMASK = KMASK32[LOG_N-1:0];
    wire [LOG_N-1:0] v = ({{(LOG_N-1){1'b0}}, 1'b1} << S) | (blk & KMASK);  // 2^S + k
    wire [LOG_N-1:0] e;
-   genvar	    b;
+   genvar           b;
    for (b = 0; b < LOG_N; b = b + 1) begin : g_brv
       assign e[LOG_N-1-b] = v[b];
    end
@@ -129,7 +129,7 @@ module ntt_stage #(
 
    // ---------------- twiddle = c * 2^j
    wire [C_W+3:0]   rom [0:R-1];    // {c, t}
-   genvar	    r;
+   genvar           r;
    for (r = 0; r < R; r = r + 1) begin : g_rom
       localparam [31:0] TE = tw_entry(LOG_N, r);
       assign rom[r] = {TE[C_W+3:4], TE[3:0]};
@@ -140,39 +140,39 @@ module ntt_stage #(
    end else begin : g_one
       assign ct = rom[0];
    end
-   wire [3:0]	    j_n = ee[LOG_N:LOG_R] + ct[3:0];   // (e >> LOG_R) + t, mod 16
-   reg		    second;
-   reg		    swp;    // forward with a negative twiddle: swap top and bottom
+   wire [3:0]       j_n = ee[LOG_N:LOG_R] + ct[3:0];   // (e >> LOG_R) + t, mod 16
+   reg              second;
+   reg              swp;    // forward with a negative twiddle: swap top and bottom
    reg [C_W-1:0]    c;
-   reg [3:0]	    j;
+   reg [3:0]        j;
    always @(posedge cclk) begin
       second <= second_n;
       swp    <= !inv_next & j_n[3];
-      c	     <= ct[C_W+3:4];
-      j	     <= j_n;
+      c      <= ct[C_W+3:4];
+      j      <= j_n;
    end
 
    // ---------------- datapath
-   wire [8:0]	    d;              // delay-line output
-   wire [8:0]	    mul_s, mul_u, sum, diff;
+   wire [8:0]       d;              // delay-line output
+   wire [8:0]       mul_s, mul_u, sum, diff;
    ntt_mulw #(.HAS_C(HAS_C), .C_W(C_W)) u_mul (
-					       .x(inv ? d : x), .c(c), .j(j), .y(mul_s), .yu(mul_u));
-   wire [8:0]	    bop = inv ? x : mul_u;   // butterfly operand
+      .x(inv ? d : x), .c(c), .j(j), .y(mul_s), .yu(mul_u));
+   wire [8:0]       bop = inv ? x : mul_u;   // butterfly operand
    ntt_addq u_add (.a(d), .b(bop), .y(sum));
    ntt_subq u_sub (.a(d), .b(bop), .y(diff));
 
-   wire [8:0]	    top    = swp ? diff : sum;
-   wire [8:0]	    bottom = swp ? sum  : diff;
-   wire [8:0]	    din    = second ? bottom : x;
-   wire [8:0]	    out    = second ? top    : (inv ? mul_s : d);
+   wire [8:0]       top    = swp ? diff : sum;
+   wire [8:0]       bottom = swp ? sum  : diff;
+   wire [8:0]       din    = second ? bottom : x;
+   wire [8:0]       out    = second ? top    : (inv ? mul_s : d);
 
    localparam PTR_W = (LOG_L > 0) ? LOG_L : 1;
    ntt_delay #(.LOG_DEPTH(LOG_L), .LATCH_MIN(LATCH_MIN)) u_dly (
-								.clk(clk), .gclk(gclk), .rst_n(rst_n), .en(en),
-								.ptr(ptr[PTR_W-1:0]), .ptr_rd(ptr_rd[PTR_W-1:0]),
-								.din(din), .dout(d));
+      .clk(clk), .gclk(gclk), .rst_n(rst_n), .en(en),
+      .ptr(ptr[PTR_W-1:0]), .ptr_rd(ptr_rd[PTR_W-1:0]),
+      .din(din), .dout(d));
 
    always @(posedge gclk) y <= out;
 
-   wire		    _unused = &{1'b0, ptr, ptr_rd};  // high bits are for wider stages
+   wire _unused = &{1'b0, ptr, ptr_rd};  // high bits are for wider stages
 endmodule

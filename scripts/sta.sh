@@ -5,13 +5,15 @@
 #   scripts/sta.sh [run_dir] [period_ns] [corner] [paths]
 #   e.g. scripts/sta.sh runs/wokwi 20 nom_slow_1p08V_125C 5
 # Output: summary + the worst setup paths, in <run_dir>/sta_<corner>_<period>ns.rpt
+# PDK_ROOT: folder holding ihp-sg13cmos5l (default: the version tt_tool installs).
+# The Docker image must match the LibreLane version that made the run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 RUN=$(realpath "${1:-runs/wokwi}")
 PERIOD=${2:-20}
 CORNER=${3:-nom_slow_1p08V_125C}
 NPATHS=${4:-5}
-PDK=$HOME/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l
+PDK=${PDK_ROOT:-$HOME/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26}/ihp-sg13cmos5l
 LIB=$PDK/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_${CORNER#nom_}.lib
 STA_DIR=$(ls -d "$RUN"/*-openroad-stapostpnr | tail -1)
 NL=$RUN/final/nl/tt_um_ntt257.nl.v
