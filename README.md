@@ -17,6 +17,8 @@ works and how to use it. The design is parameterized for N = 8 to 128.
 | `docs/info.md` | Datasheet (how it works, how to test) |
 | `docs/timing_closure_report.md` | How timing was closed from 40 to 65.8 MHz, with verified numbers |
 | `docs/timing/` | Archived signoff and quick-check data behind the report |
+| `docs/audit_2026-12-18.md` | Repository audit and cleanup: what changed, what was removed, what stayed |
+| `docs/notes/` | Pre-design research notes |
 
 ## Commands
 
